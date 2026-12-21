@@ -1,0 +1,159 @@
+@model MovieRental.ViewModels.MovieDetailsViewModel
+
+@{
+    ViewData["Title"] = "Détails du Film";
+    var movie = Model.Movie;
+}
+
+<style>
+    .details-titre {
+        width: 70%;
+        margin: 20px auto 10px auto;
+    }
+
+    /* les deux blocs côte à côte */
+    .details-conteneur {
+        width: 70%;
+        margin: auto;
+        display: flex;
+        gap: 20px;
+        align-items: flex-start;
+    }
+
+    /* grande case à gauche : emplacement de l'image */
+    .details-image {
+        width: 200px;
+        height: 280px;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 0.85rem;
+    }
+
+    /* carte à droite : les informations du film */
+    .details-infos {
+        width: 320px;
+        padding: 15px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+    }
+
+    .details-infos p {
+        margin: 0 0 6px 0;
+    }
+
+    .details-section {
+        width: 70%;
+        margin: 20px auto;
+        padding: 15px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+    }
+
+    .avis {
+        border-bottom: 1px solid #eee;
+        padding: 8px 0;
+    }
+</style>
+
+<h2 class="details-titre">Détails du Film</h2>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger details-titre">@TempData["Error"]</div>
+}
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success details-titre">@TempData["Success"]</div>
+}
+
+<div class="details-conteneur">
+    <div class="details-image">@movie.Name</div>
+
+    <div class="details-infos">
+        <p><strong>ID :</strong> @movie.Id</p>
+        <p><strong>Nom :</strong> @movie.Name</p>
+        <p><strong>Genre :</strong> @movie.Genre?.Name</p>
+        <p><strong>Disponible :</strong> @(movie.IsAvailable ? "oui" : "non, déjà loué")</p>
+        <p>
+            <strong>Note moyenne :</strong>
+            @(Model.AverageRating.HasValue ? Model.AverageRating.Value.ToString("0.0") + " / 5" : "aucun avis")
+        </p>
+
+        @* Le bouton Louer n'apparaît que si le film est disponible *@
+        @if (movie.IsAvailable)
+        {
+            <form asp-action="Rent" asp-route-id="@movie.Id" method="post" class="mt-3">
+                <select name="customerId" class="form-control mb-2" asp-items="Model.Customers"></select>
+                <button type="submit" class="btn btn-primary">Louer</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="details-section">
+    <h4>Avis (@Model.Reviews.Count)</h4>
+
+    @if (Model.Reviews.Count == 0)
+    {
+        <p>Aucun avis pour ce film.</p>
+    }
+
+    @foreach (var review in Model.Reviews)
+    {
+        <div class="avis">
+            <strong>@review.Rating / 5</strong>
+            @if (review.Spoiler == true)
+            {
+                <span class="badge bg-warning text-dark">spoiler</span>
+            }
+            @if (review.Language != null)
+            {
+                <span class="badge bg-secondary">@review.Language</span>
+            }
+            <div>@review.Comment</div>
+            @if (review.Tags.Count > 0)
+            {
+                <small>Étiquettes : @string.Join(", ", review.Tags)</small>
+            }
+        </div>
+    }
+</div>
+
+<div class="details-section">
+    <h4>Donner un avis</h4>
+
+    <form asp-action="AddReview" asp-route-id="@movie.Id" method="post">
+        <div class="mb-2">
+            <label>Note (1 à 5)</label>
+            <select name="rating" class="form-control">
+                <option value="5">5</option>
+                <option value="4">4</option>
+                <option value="3">3</option>
+                <option value="2">2</option>
+                <option value="1">1</option>
+            </select>
+        </div>
+        <div class="mb-2">
+            <label>Commentaire</label>
+            <textarea name="comment" class="form-control"></textarea>
+        </div>
+        <div class="mb-2">
+            <label>Étiquettes (séparées par des virgules)</label>
+            <input name="tags" class="form-control" />
+        </div>
+        <div class="mb-2">
+            <label>Langue (facultatif)</label>
+            <input name="language" class="form-control" />
+        </div>
+        <div class="mb-2">
+            <input type="checkbox" name="spoiler" value="true" id="spoiler" />
+            <label for="spoiler">Contient un spoiler</label>
+        </div>
+        <button type="submit" class="btn btn-success">Envoyer l'avis</button>
+    </form>
+</div>
+
+<p class="details-titre">
+    <a asp-action="Index">← Retour à la liste</a>
+</p>

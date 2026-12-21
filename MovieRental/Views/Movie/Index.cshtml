@@ -1,0 +1,106 @@
+@model IEnumerable<MovieRental.Models.Movie>
+
+@{
+    ViewData["Title"] = "Liste des Films";
+}
+
+<style>
+    .films-titre {
+        width: 70%;
+        margin: 20px auto 10px auto; /* centré */
+    }
+
+    .films-table {
+        width: 70%;
+        margin: auto;              /* centre le tableau */
+        border-collapse: collapse; /* bordures collées */
+    }
+
+    .films-table th,
+    .films-table td {
+        padding: 14px 16px;        /* cellules bien espacées */
+        text-align: left;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .films-table th {
+        font-size: 0.85rem;
+    }
+
+    /* une ligne sur deux en gris */
+    .films-table tbody tr:nth-child(odd) {
+        background-color: #f0f0f0;
+    }
+
+    .films-table a {
+        text-decoration: none;
+    }
+
+    /* case vide à la place de l'image */
+    .image-vide {
+        width: 40px;
+        height: 50px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        background-color: #fff;
+    }
+</style>
+
+@{
+    int currentPage = (int)ViewData["Page"]!;
+    int pageSize = (int)ViewData["PageSize"]!;
+    int totalPages = (int)ViewData["TotalPages"]!;
+    string? currentSort = ViewData["CurrentSort"] as string;
+}
+
+<h2 class="films-titre">Liste des Films</h2>
+
+<p class="films-titre">
+    <a asp-action="Create">Ajouter un film</a>
+</p>
+
+<table class="films-table">
+    <thead>
+        <tr>
+            <th><a asp-action="Index" asp-route-sortOrder="@ViewData["IdSort"]" asp-route-pageSize="@pageSize">ID</a></th>
+            <th><a asp-action="Index" asp-route-sortOrder="@ViewData["NameSort"]" asp-route-pageSize="@pageSize">Nom</a></th>
+            <th><a asp-action="Index" asp-route-sortOrder="@ViewData["GenreSort"]" asp-route-pageSize="@pageSize">Genre</a></th>
+            <th>Disponible</th>
+            <th>Image</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Id</td>
+                <td>
+                    @* lien construit par ASP.NET à partir des routes : /Movie/Details/{id} *@
+                    <a asp-action="Details" asp-route-id="@item.Id">@item.Name</a>
+                </td>
+                <td>@item.Genre?.Name</td>
+                <td>@(item.IsAvailable ? "oui" : "non")</td>
+                <td><div class="image-vide"></div></td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@item.Id">Modifier</a> |
+                    <a asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div class="films-titre">
+    @if (currentPage > 1)
+    {
+        <a asp-action="Index" asp-route-sortOrder="@currentSort" asp-route-page="@(currentPage - 1)" asp-route-pageSize="@pageSize">« Précédent</a>
+    }
+
+    <span> Page @currentPage sur @totalPages </span>
+
+    @if (currentPage < totalPages)
+    {
+        <a asp-action="Index" asp-route-sortOrder="@currentSort" asp-route-page="@(currentPage + 1)" asp-route-pageSize="@pageSize">Suivant »</a>
+    }
+</div>

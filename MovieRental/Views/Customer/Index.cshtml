@@ -1,0 +1,41 @@
+@model MovieRental.ViewModels.CustomerIndexViewModel
+
+@{
+    ViewData["Title"] = "Clients";
+}
+
+<h1>Clients</h1>
+
+<p>
+    <a asp-action="Create">Ajouter un client</a>
+</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Nom</th>
+            <th>Email</th>
+            <th>Abonnement</th>
+            <th>Remise</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var c in Model.Customers)
+        {
+            <tr>
+                <td>@c.Name</td>
+                <td>@c.Email</td>
+                <td>@c.MembershipName</td>
+                <td>@c.DiscountPercent %</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h4>SQL généré</h4>
+
+<p><strong>Solution 1 : Include</strong> (toutes les colonnes des deux tables)</p>
+<pre class="bg-light p-2 border">@Model.SqlInclude</pre>
+
+<p><strong>Solution 2 : Select vers un ViewModel</strong> (seulement les colonnes utiles)</p>
+<pre class="bg-light p-2 border">@Model.SqlSelect</pre>
