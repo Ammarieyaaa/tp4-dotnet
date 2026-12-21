@@ -1,6 +1,8 @@
 using MovieRental.Data;
 using Microsoft.EntityFrameworkCore;
 using MovieRental.Services;
+using MovieRental.Repositories;
+using MovieRental.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +21,19 @@ builder.Services.AddSingleton<ReviewService>();
 
 // Scoped comme les deux DbContext qu'il utilise : un par requête
 builder.Services.AddScoped<RentalService>();
+
+// I.2 : repository générique.
+// La ligne de l'énoncé provoquait une InvalidOperationException (Q1) :
+// builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+// On indique donc pour chaque entité le contexte (la base) où se trouve sa table.
+builder.Services.AddScoped<IGenericRepository<Genre>, GenericRepository<CatalogDbContext, Genre>>();
+builder.Services.AddScoped<IGenericRepository<Movie>, GenericRepository<CatalogDbContext, Movie>>();
+builder.Services.AddScoped<IGenericRepository<MembershipType>, GenericRepository<RentalDbContext, MembershipType>>();
+builder.Services.AddScoped<IGenericRepository<Customer>, GenericRepository<RentalDbContext, Customer>>();
+builder.Services.AddScoped<IGenericRepository<Rental>, GenericRepository<RentalDbContext, Rental>>();
+
+// Q2 : le Unit of Work enregistre les changements (SaveChangesAsync)
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 var app = builder.Build();
 

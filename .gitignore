@@ -8,6 +8,8 @@ obj/
 
 # Énoncé du TP (non versionné)
 *.pdf
+# ... sauf les parties du compte rendu
+!rapport/*.pdf
 
 # Secrets éventuels
 .env

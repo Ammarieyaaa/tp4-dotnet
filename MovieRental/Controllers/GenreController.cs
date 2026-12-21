@@ -1,25 +1,23 @@
 namespace MovieRental.Controllers;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;   // ToListAsync, FirstOrDefaultAsync, AsNoTracking
-using MovieRental.Data;            // CatalogDbContext
 using MovieRental.Models;
+using MovieRental.Repositories;
 
 public class GenreController : Controller
 {
-    private readonly CatalogDbContext _db;
+    private readonly IGenericRepository<Genre> _genres;
+    private readonly IUnitOfWork _unitOfWork;
 
-    public GenreController(CatalogDbContext db)
+    public GenreController(IGenericRepository<Genre> genres, IUnitOfWork unitOfWork)
     {
-        _db = db;
+        _genres = genres;
+        _unitOfWork = unitOfWork;
     }
 
+    // I.2 : la liste des genres passe par le repository générique
     public async Task<IActionResult> Index()
     {
-        return View(
-            await _db.Genres
-                    .AsNoTracking()
-                    .ToListAsync()
-        );
+        return View(await _genres.GetAllAsync());
     }
 
     public IActionResult Create()
@@ -36,9 +34,8 @@ public class GenreController : Controller
             return View(genre);
         }
 
-        _db.Genres.Add(genre);
-
-        await _db.SaveChangesAsync();
+        await _genres.AddAsync(genre);          // préparer l'ajout
+        await _unitOfWork.SaveCatalogAsync();   // enregistrer (Q2)
 
         return RedirectToAction(nameof(Index));
     }
