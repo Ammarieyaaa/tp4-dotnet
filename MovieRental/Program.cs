@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MovieRental.Services;
 using MovieRental.Repositories;
 using MovieRental.Models;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +17,26 @@ builder.Services.AddDbContext<CatalogDbContext>(options =>
 
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection2")));
+
+// II.1 (Q6) : Identity a son propre contexte et sa propre base (IdentityDb_TP4)
+builder.Services.AddDbContext<AppIdentityDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("IdentityConnection")));
+
+builder.Services.AddDefaultIdentity<ApplicationUser>(o => o.SignIn.RequireConfirmedAccount = false)
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<AppIdentityDbContext>();
+
+builder.Services.AddRazorPages();
+
+// Politique de mot de passe : 8 caractères minimum, au moins un chiffre et une majuscule
+builder.Services.Configure<IdentityOptions>(options =>
+{
+    options.Password.RequiredLength = 8;
+    options.Password.RequireDigit = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireNonAlphanumeric = false;
+});
 
 // MongoDB : un seul MongoClient pour toute l'application (conseillé par le driver)
 builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
@@ -59,6 +80,8 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+// D'abord savoir QUI est l'utilisateur (cookie), ensuite vérifier ses DROITS
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -74,6 +97,9 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+// Pages Razor d'Identity (inscription, connexion, déconnexion)
+app.MapRazorPages();
 
 //app.MapControllers();
 
