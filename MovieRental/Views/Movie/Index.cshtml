@@ -56,10 +56,18 @@
 
 <h2 class="films-titre">Liste des Films</h2>
 
-<p class="films-titre">
-    <a asp-action="Create">Ajouter un film</a> |
-    <a asp-action="Requetes">Requêtes LINQ</a>
-</p>
+@{
+    // II.4 : les liens d'administration ne sont affichés qu'à l'administrateur
+    bool isAdmin = User.IsInRole(IdentitySeeder.AdminRole);
+}
+
+@if (isAdmin)
+{
+    <p class="films-titre">
+        <a asp-action="Create">Ajouter un film</a> |
+        <a asp-action="Requetes">Requêtes LINQ</a>
+    </p>
+}
 
 @* Requête n°4 : films disponibles d'un genre, avec tri et pagination *@
 <form class="films-titre" asp-action="Index" method="get">
@@ -79,7 +87,10 @@
             <th><a asp-action="Index" asp-route-sortOrder="@ViewData["GenreSort"]" asp-route-pageSize="@pageSize" asp-route-genreId="@genreId">Genre</a></th>
             <th>Disponible</th>
             <th>Image</th>
-            <th>Actions</th>
+            @if (isAdmin)
+            {
+                <th>Actions</th>
+            }
         </tr>
     </thead>
     <tbody>
@@ -94,10 +105,13 @@
                 <td>@item.Genre?.Name</td>
                 <td>@(item.IsAvailable ? "oui" : "non")</td>
                 <td><div class="image-vide"></div></td>
-                <td>
-                    <a asp-action="Edit" asp-route-id="@item.Id">Modifier</a> |
-                    <a asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
-                </td>
+                @if (isAdmin)
+                {
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@item.Id">Modifier</a> |
+                        <a asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
+                    </td>
+                }
             </tr>
         }
     </tbody>

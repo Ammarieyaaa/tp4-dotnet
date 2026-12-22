@@ -6,9 +6,16 @@
 
 <h1>Index</h1>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
+@{
+    bool isAdmin = User.IsInRole(IdentitySeeder.AdminRole);
+}
+
+@if (isAdmin)
+{
+    <p>
+        <a asp-action="Create">Create New</a>
+    </p>
+}
 @if (TempData["Error"] != null)
 {
     <p class="text-danger">@TempData["Error"]</p>
@@ -29,7 +36,10 @@
                 @Html.DisplayFor(modelItem => item.Name)
             </td>
             <td>
-                <a asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
+                @if (isAdmin)
+                {
+                    <a asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
+                }
             </td>
         </tr>
 }

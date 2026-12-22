@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using MovieRental.Data;
 using MovieRental.Models;
 using MovieRental.Services;
 using MovieRental.ViewModels;
@@ -9,14 +12,30 @@ namespace MovieRental.Controllers
     {
         private readonly IRentalService _rentals;
         private readonly ICustomerService _customers;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public RentalController(IRentalService rentals, ICustomerService customers)
+        public RentalController(IRentalService rentals, ICustomerService customers,
+                                UserManager<ApplicationUser> userManager)
         {
             _rentals = rentals;
             _customers = customers;
+            _userManager = userManager;
+        }
+
+        // II.4 : Mes locations, pour tout utilisateur connecté.
+        // On ne lit jamais un customerId dans l'URL : il vient de l'utilisateur connecté.
+        [Authorize]
+        public async Task<IActionResult> MesLocations()
+        {
+            ApplicationUser? user = await _userManager.GetUserAsync(User);
+            List<RentalItemVm> rentals = user?.CustomerId == null
+                ? new List<RentalItemVm>()
+                : await _rentals.GetRentalHistoryAsync(user.CustomerId.Value);
+            return View(rentals);
         }
 
         // Page de démonstration des requêtes 9 à 12 de I.5
+        [Authorize(Roles = IdentitySeeder.AdminRole)]
         public async Task<IActionResult> Requetes(int? customerId, int n = 3, int top = 3)
         {
             List<Customer> customers = await _customers.GetAllAsync();
@@ -38,6 +57,7 @@ namespace MovieRental.Controllers
 
         // I.6 : historique des locations d'un client (titre du film + date).
         // mode = "join" ou "n1" : versions de comparaison pour la Q4.
+        [Authorize(Roles = IdentitySeeder.AdminRole)]
         public async Task<IActionResult> Historique(int? customerId, string? mode)
         {
             List<Customer> customers = await _customers.GetAllAsync();

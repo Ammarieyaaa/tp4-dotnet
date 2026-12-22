@@ -1,11 +1,15 @@
 using MovieRental.Models;
 using MovieRental.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MovieRental.Data;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MovieRental.Services;
 
 namespace MovieRental.Controllers
 {
+    // II.4 : la liste des clients (noms, e-mails) est réservée à l'administrateur
+    [Authorize(Roles = IdentitySeeder.AdminRole)]
     public class CustomerController : Controller
     {
         private readonly ICustomerService _customers;

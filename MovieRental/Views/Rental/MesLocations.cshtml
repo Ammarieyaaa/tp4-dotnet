@@ -1,0 +1,32 @@
+@model List<MovieRental.ViewModels.RentalItemVm>
+
+@{
+    ViewData["Title"] = "Mes locations";
+}
+
+<h2>Mes locations</h2>
+
+@if (Model.Count == 0)
+{
+    <p>Vous n'avez encore loué aucun film.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Film</th>
+                <th>Date de location</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var rental in Model)
+            {
+                <tr>
+                    <td>@rental.MovieTitle</td>
+                    <td>@rental.RentedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

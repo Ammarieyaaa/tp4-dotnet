@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MovieRental.Data;
 using MovieRental.Models;
 using MovieRental.ViewModels;
 
 namespace MovieRental.Controllers
 {
+    [Authorize(Roles = IdentitySeeder.AdminRole)]
     public class MovieCustomerController : Controller
     {
         private static List<Customer> customers = new List<Customer>

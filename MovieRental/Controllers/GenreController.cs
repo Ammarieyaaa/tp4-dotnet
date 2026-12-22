@@ -1,8 +1,12 @@
 namespace MovieRental.Controllers;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MovieRental.Models;
+using MovieRental.Data;
 using MovieRental.Services;
 
+// II.4 : créer et supprimer un genre est réservé à l'administrateur ; la liste reste publique.
+[Authorize(Roles = IdentitySeeder.AdminRole)]
 public class GenreController : Controller
 {
     private readonly IMovieService _movies;
@@ -13,6 +17,7 @@ public class GenreController : Controller
     }
 
     // I.4 : Controller -> Service -> Repository (plus de repository dans le contrôleur)
+    [AllowAnonymous]
     public async Task<IActionResult> Index()
     {
         return View(await _movies.GetGenresAsync());
