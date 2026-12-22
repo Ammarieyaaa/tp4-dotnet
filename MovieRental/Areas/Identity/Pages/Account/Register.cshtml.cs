@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 #nullable disable
 
@@ -19,6 +19,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using MovieRental.Models;
+using MovieRental.Services;
 
 namespace MovieRental.Areas.Identity.Pages.Account
 {
@@ -30,14 +31,17 @@ namespace MovieRental.Areas.Identity.Pages.Account
         private readonly IUserEmailStore<ApplicationUser> _emailStore;
         private readonly ILogger<RegisterModel> _logger;
         private readonly IEmailSender _emailSender;
+        private readonly ICustomerService _customerService;
 
         public RegisterModel(
             UserManager<ApplicationUser> userManager,
             IUserStore<ApplicationUser> userStore,
             SignInManager<ApplicationUser> signInManager,
             ILogger<RegisterModel> logger,
-            IEmailSender emailSender)
+            IEmailSender emailSender,
+            ICustomerService customerService)
         {
+            _customerService = customerService;
             _userManager = userManager;
             _userStore = userStore;
             _emailStore = GetEmailStore();
@@ -129,6 +133,18 @@ namespace MovieRental.Areas.Identity.Pages.Account
                 if (result.Succeeded)
                 {
                     _logger.LogInformation("User created a new account with password.");
+
+                    // II.2 : créer le Customer lié à cet utilisateur (base RentalDb_TP4).
+                    // Q8 : si cette seconde écriture échoue, le compte reste valide avec CustomerId = null ;
+                    // le Customer sera créé à la première location (création paresseuse).
+                    try
+                    {
+                        await _customerService.GetOrCreateCustomerIdAsync(user);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Customer non créé pour {Email} : il sera créé à la première location.", Input.Email);
+                    }
 
                     var userId = await _userManager.GetUserIdAsync(user);
                     var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);

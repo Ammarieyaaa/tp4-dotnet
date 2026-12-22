@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MovieRental.Models;
 using MovieRental.Repositories;
@@ -10,14 +11,20 @@ namespace MovieRental.Services
         private readonly IGenericRepository<Customer> _customers;
         private readonly IGenericRepository<MembershipType> _memberships;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly UserManager<ApplicationUser> _userManager;
+
+        // Type d'abonnement donné à un nouveau client : Standard (Id 1, créé par HasData)
+        private const int StandardMembershipId = 1;
 
         public CustomerService(IGenericRepository<Customer> customers,
                                IGenericRepository<MembershipType> memberships,
-                               IUnitOfWork unitOfWork)
+                               IUnitOfWork unitOfWork,
+                               UserManager<ApplicationUser> userManager)
         {
             _customers = customers;
             _memberships = memberships;
             _unitOfWork = unitOfWork;
+            _userManager = userManager;
         }
 
         public async Task<CustomerIndexViewModel> GetIndexAsync()
@@ -68,6 +75,42 @@ namespace MovieRental.Services
         {
             await _customers.AddAsync(customer);
             await _unitOfWork.SaveRentalAsync();
+        }
+    
+        // Q8 : deux écritures dans deux bases différentes, sans transaction commune.
+        // Création paresseuse : si l'utilisateur a déjà son Customer, on le renvoie ;
+        // sinon on le crée maintenant. Appelée à l'inscription ET à la location :
+        // si la création échoue à l'inscription, elle sera refaite à la première location.
+        public async Task<int> GetOrCreateCustomerIdAsync(ApplicationUser user)
+        {
+            if (user.CustomerId.HasValue)
+                return user.CustomerId.Value;
+
+            // Écriture 1 : le Customer dans RentalDb_TP4
+            var customer = new Customer
+            {
+                Name = user.Email ?? user.UserName ?? "",
+                Email = user.Email,
+                MembershipTypeId = StandardMembershipId
+            };
+            await _customers.AddAsync(customer);
+            await _unitOfWork.SaveRentalAsync();
+
+            // Écriture 2 : son Id dans AspNetUsers (IdentityDb_TP4)
+            user.CustomerId = customer.Id;
+            IdentityResult result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                // Le lien n'a pas pu être enregistré : on retire le Customer créé
+                // pour ne pas laisser un client sans utilisateur
+                user.CustomerId = null;
+                _customers.Remove(customer);
+                await _unitOfWork.SaveRentalAsync();
+                throw new InvalidOperationException("Impossible de lier le client à l'utilisateur : "
+                    + string.Join(", ", result.Errors.Select(e => e.Description)));
+            }
+
+            return customer.Id;
         }
     }
 }
