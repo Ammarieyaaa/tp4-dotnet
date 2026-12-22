@@ -1,0 +1,41 @@
+@using MovieRental.Models
+@{
+    ViewData["Title"] = "SQL de la requête 4";
+    var good = (List<Movie>)ViewData["ResultGood"]!;
+    var bad = (List<Movie>)ViewData["ResultBad"]!;
+}
+
+<style>
+    .requete { width: 80%; margin: 20px auto; }
+    .requete pre { background: #f4f4f4; padding: 12px; border-radius: 6px; white-space: pre-wrap; font-size: 0.85rem; }
+</style>
+
+<div class="requete">
+    <h2>SQL de la requête 4</h2>
+    <p><a asp-action="Requetes">Retour aux requêtes LINQ</a></p>
+
+    <form asp-action="Sql" method="get">
+        Genre :
+        <select name="genreId" asp-items="@((SelectList)ViewData["Genres"]!)"></select>
+        Tri :
+        <select name="sortOrder">
+            <option value="name" selected="@((string?)ViewData["SortOrder"] == "name")">nom croissant</option>
+            <option value="name_desc" selected="@((string?)ViewData["SortOrder"] == "name_desc")">nom décroissant</option>
+        </select>
+        Page : <input type="number" name="page" value="@ViewData["Page"]" min="1" style="width:60px" />
+        Taille : <input type="number" name="pageSize" value="@ViewData["PageSize"]" min="1" style="width:60px" />
+        <button type="submit">Afficher</button>
+    </form>
+</div>
+
+<div class="requete">
+    <h4>Avec IQueryable</h4>
+    <pre>@ViewData["SqlGood"]</pre>
+    <p>Résultat : @string.Join(", ", good.Select(m => m.Name))</p>
+</div>
+
+<div class="requete">
+    <h4>Avec ToList() trop tôt</h4>
+    <pre>@ViewData["SqlBad"]</pre>
+    <p>Résultat : @string.Join(", ", bad.Select(m => m.Name))</p>
+</div>

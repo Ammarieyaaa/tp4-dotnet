@@ -1,0 +1,23 @@
+@model MovieRental.Models.Genre
+
+@{
+    ViewData["Title"] = "Supprimer un genre";
+    bool canDelete = (bool)ViewBag.CanDelete;
+}
+
+<h1>Supprimer le genre « @Model.Name »</h1>
+
+@if (canDelete)
+{
+    <p>Ce genre ne contient aucun film. Voulez-vous le supprimer ?</p>
+    <form asp-action="Delete" method="post">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">Supprimer</button> |
+        <a asp-action="Index">Annuler</a>
+    </form>
+}
+else
+{
+    <p class="text-danger">Ce genre contient encore des films : il ne peut pas être supprimé.</p>
+    <a asp-action="Index">Retour</a>
+}

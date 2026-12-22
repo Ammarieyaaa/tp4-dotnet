@@ -21,8 +21,8 @@ builder.Services.AddDbContext<RentalDbContext>(options =>
 builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
 builder.Services.AddSingleton<ReviewService>();
 
-// Scoped comme les deux DbContext qu'il utilise : un par requête
-builder.Services.AddScoped<RentalService>();
+// Scoped comme les repositories et le Unit of Work qu'il utilise : un par requête
+builder.Services.AddScoped<IRentalService, RentalService>();
 
 // I.2 : repository générique.
 // La ligne de l'énoncé provoquait une InvalidOperationException (Q1) :

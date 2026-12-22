@@ -37,4 +37,29 @@ public class GenreController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    // Suppression d'un genre : refusée s'il contient encore des films (requête 8)
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        Genre? genre = await _movies.GetGenreAsync(id);
+        if (genre == null)
+        {
+            return NotFound();
+        }
+
+        ViewBag.CanDelete = await _movies.CanDeleteGenreAsync(id);
+        return View(genre);
+    }
+
+    [HttpPost, ActionName("Delete")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteConfirmed(Guid id)
+    {
+        if (!await _movies.DeleteGenreAsync(id))
+        {
+            TempData["Error"] = "Ce genre contient encore des films : suppression impossible.";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
 }

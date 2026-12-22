@@ -12,6 +12,17 @@ namespace MovieRental.Services
         Task<PagedResult<Movie>> GetAvailableByGenreAsync(Guid genreId, string? sortOrder,
                                                           int page, int pageSize);     // 4
 
+        // I.5 : requêtes LINQ avancées (catalogue)
+        Task<List<MovieListItemVm>> GetMovieListAsync();                               // 5
+        Task<List<GenreCountVm>> GetMovieCountByGenreAsync();                          // 6
+        Task<List<MovieListItemVm>> SearchAsync(string? keyword, Guid? genreId, bool onlyAvailable); // 7
+        Task<bool> CanDeleteGenreAsync(Guid genreId);                                  // 8
+
+        // I.5 : SQL de la requête 4, et version avec ToList() placé trop tôt
+        string GetAvailableByGenreSql(Guid genreId, string? sortOrder, int page, int pageSize);
+        string GetTooEarlySql();
+        Task<List<Movie>> GetAvailableByGenreTooEarlyAsync(Guid genreId, string? sortOrder, int page, int pageSize);
+
         // Utilisées par les pages du catalogue
         Task<PagedResult<Movie>> GetPageAsync(string? sortOrder, int page, int pageSize);
         Task<Movie?> GetDetailsAsync(int id);
@@ -21,5 +32,7 @@ namespace MovieRental.Services
 
         Task<List<Genre>> GetGenresAsync();
         Task AddGenreAsync(Genre genre);
+        Task<Genre?> GetGenreAsync(Guid id);
+        Task<bool> DeleteGenreAsync(Guid id);
     }
 }

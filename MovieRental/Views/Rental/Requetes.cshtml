@@ -1,0 +1,64 @@
+@model MovieRental.ViewModels.RentalQueriesViewModel
+
+@{
+    ViewData["Title"] = "Requêtes LINQ – locations";
+}
+
+<style>
+    .requete { width: 70%; margin: 20px auto; }
+    .requete table { width: 100%; border-collapse: collapse; }
+    .requete th, .requete td { padding: 6px 10px; border-bottom: 1px solid #ddd; text-align: left; }
+</style>
+
+<div class="requete">
+    <h2>Statistiques des locations</h2>
+    <p><a asp-controller="Movie" asp-action="Requetes">Retour aux requêtes du catalogue</a></p>
+</div>
+
+<div class="requete">
+    <h4>9. Les n dernières locations d'un client</h4>
+    <form asp-action="Requetes" method="get">
+        <select name="customerId">
+            @foreach (var c in Model.Customers)
+            {
+                <option value="@c.Id" selected="@(c.Id == Model.CustomerId)">@c.Name</option>
+            }
+        </select>
+        n = <input type="number" name="n" value="@Model.N" min="1" style="width:60px" />
+        <button type="submit">Afficher</button>
+    </form>
+    <table>
+        <tr><th>Film</th><th>Date</th></tr>
+        @foreach (var r in Model.LastRentals)
+        {
+            <tr><td>@r.MovieTitle</td><td>@r.RentedAt.ToString("dd/MM/yyyy HH:mm")</td></tr>
+        }
+    </table>
+</div>
+
+<div class="requete">
+    <h4>10. Les films les plus loués</h4>
+    <table>
+        <tr><th>Film</th><th>Nombre de locations</th></tr>
+        @foreach (var m in Model.MostRented)
+        {
+            <tr><td>@m.MovieTitle</td><td>@m.RentalCount</td></tr>
+        }
+    </table>
+</div>
+
+<div class="requete">
+    <h4>11. Films jamais loués</h4>
+    <table>
+        <tr><th>Film</th><th>Genre</th></tr>
+        @foreach (var m in Model.NeverRented)
+        {
+            <tr><td>@m.Name</td><td>@m.GenreName</td></tr>
+        }
+    </table>
+</div>
+
+<div class="requete">
+    <h4>12. Moyenne du nombre de locations par client</h4>
+    <p>@Model.AverageRentalsPerCustomer.ToString("0.##")</p>
+</div>

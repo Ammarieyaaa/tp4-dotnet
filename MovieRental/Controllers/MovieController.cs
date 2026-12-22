@@ -11,11 +11,11 @@ namespace MovieRental.Controllers
     {
         private readonly IMovieService _movies;
         private readonly ICustomerService _customers;
-        private readonly RentalService _rentalService;
+        private readonly IRentalService _rentalService;
         private readonly ReviewService _reviews;
 
         public MovieController(IMovieService movies, ICustomerService customers,
-                               RentalService rentalService, ReviewService reviews)
+                               IRentalService rentalService, ReviewService reviews)
         {
             _movies = movies;
             _customers = customers;
@@ -45,8 +45,9 @@ namespace MovieRental.Controllers
             return View(result.Items);
         }
 
-        // Page de démonstration des requêtes 1 à 3 de I.4
-        public async Task<IActionResult> Requetes(string? genreName, Guid? genreId)
+        // Page de démonstration des requêtes 1 à 3 (I.4) et 5 à 8 (I.5)
+        public async Task<IActionResult> Requetes(string? genreName, Guid? genreId,
+                                                  string? keyword, Guid? searchGenreId, bool onlyAvailable = false)
         {
             List<Genre> genres = await _movies.GetGenresAsync();
             genreName ??= genres.FirstOrDefault()?.Name;
@@ -59,10 +60,40 @@ namespace MovieRental.Controllers
                 Genres = genres,
                 ByGenreName = genreName == null ? new List<Movie>() : await _movies.GetByGenreNameAsync(genreName),
                 AllSorted = await _movies.GetAllSortedAsync(),
-                ByGenreId = genreId == null ? new List<Movie>() : await _movies.GetByGenreIdAsync(genreId.Value)
+                ByGenreId = genreId == null ? new List<Movie>() : await _movies.GetByGenreIdAsync(genreId.Value),
+
+                MovieList = await _movies.GetMovieListAsync(),
+                CountByGenre = await _movies.GetMovieCountByGenreAsync(),
+                Keyword = keyword,
+                SearchGenreId = searchGenreId,
+                OnlyAvailable = onlyAvailable,
+                SearchResults = await _movies.SearchAsync(keyword, searchGenreId, onlyAvailable)
             };
 
+            foreach (Genre g in genres)
+            {
+                model.CanDeleteByGenre.Add((g.Name, await _movies.CanDeleteGenreAsync(g.Id)));
+            }
+
             return View(model);
+        }
+
+        // I.5 : SQL de la requête 4 (ToQueryString) et version avec ToList() trop tôt
+        public async Task<IActionResult> Sql(Guid? genreId, string? sortOrder = "name", int page = 1, int pageSize = 2)
+        {
+            List<Genre> genres = await _movies.GetGenresAsync();
+            Guid id = genreId ?? genres.First().Id;
+
+            ViewData["Genres"] = new SelectList(genres, "Id", "Name", id);
+            ViewData["SortOrder"] = sortOrder;
+            ViewData["Page"] = page;
+            ViewData["PageSize"] = pageSize;
+            ViewData["SqlGood"] = _movies.GetAvailableByGenreSql(id, sortOrder, page, pageSize);
+            ViewData["SqlBad"] = _movies.GetTooEarlySql();
+            ViewData["ResultGood"] = (await _movies.GetAvailableByGenreAsync(id, sortOrder, page, pageSize)).Items;
+            ViewData["ResultBad"] = await _movies.GetAvailableByGenreTooEarlyAsync(id, sortOrder, page, pageSize);
+
+            return View();
         }
 
         [Route("Movie/Details/{id:int}")]

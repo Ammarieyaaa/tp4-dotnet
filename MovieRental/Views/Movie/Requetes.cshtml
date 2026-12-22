@@ -8,18 +8,20 @@
     .requete { width: 70%; margin: 20px auto; }
     .requete table { width: 100%; border-collapse: collapse; }
     .requete th, .requete td { padding: 6px 10px; border-bottom: 1px solid #ddd; text-align: left; }
-    .requete code { color: #8a2c4f; }
 </style>
 
 <div class="requete">
-    <h2>Requêtes LINQ (I.4)</h2>
-    <p><a asp-action="Index">Retour à la liste des films</a></p>
+    <h2>Requêtes LINQ</h2>
+    <p>
+        <a asp-action="Index">Retour à la liste des films</a> |
+        <a asp-action="Sql">SQL de la requête 4</a> |
+        <a asp-controller="Rental" asp-action="Requetes">Requêtes 9 à 12 (locations)</a>
+    </p>
 </div>
 
 @* Requête 1 : le genre est choisi par l'utilisateur dans la liste *@
 <div class="requete">
     <h4>1. Films d'un genre choisi par l'utilisateur</h4>
-    <p><code>Where(m =&gt; m.Genre.Name == genreName)</code></p>
     <form asp-action="Requetes" method="get">
         <select name="genreName">
             @foreach (var g in Model.Genres)
@@ -41,7 +43,6 @@
 
 <div class="requete">
     <h4>2. Tous les films, triés par nom puis par genre</h4>
-    <p><code>OrderBy(m =&gt; m.Name).ThenBy(m =&gt; m.Genre.Name)</code></p>
     <table>
         <tr><th>Nom</th><th>Genre</th></tr>
         @foreach (var m in Model.AllSorted)
@@ -53,13 +54,12 @@
 
 <div class="requete">
     <h4>3. Films par GenreId</h4>
-    <p><code>_movies.GetByGenreAsync(genreId)</code> (repository)</p>
     <form asp-action="Requetes" method="get">
         <input type="hidden" name="genreName" value="@Model.GenreName" />
         <select name="genreId">
             @foreach (var g in Model.Genres)
             {
-                <option value="@g.Id" selected="@(g.Id == Model.GenreId)">@g.Name (@g.Id)</option>
+                <option value="@g.Id" selected="@(g.Id == Model.GenreId)">@g.Name</option>
             }
         </select>
         <button type="submit">Afficher</button>
@@ -73,7 +73,61 @@
     </table>
 </div>
 
+
 <div class="requete">
-    <h4>4. Films disponibles d'un genre, triés et paginés</h4>
-    <p>Sur la <a asp-action="Index">liste des films</a> : choisir un genre puis « Filtrer ».</p>
+    <h4>5. Liste des films en ViewModel</h4>
+    <table>
+        <tr><th>Nom</th><th>Genre</th><th>Disponible</th></tr>
+        @foreach (var m in Model.MovieList)
+        {
+            <tr><td>@m.Name</td><td>@m.GenreName</td><td>@(m.IsAvailable ? "oui" : "non")</td></tr>
+        }
+    </table>
+</div>
+
+<div class="requete">
+    <h4>6. Nombre de films par genre</h4>
+    <table>
+        <tr><th>Genre</th><th>Nombre de films</th></tr>
+        @foreach (var g in Model.CountByGenre)
+        {
+            <tr><td>@g.GenreName</td><td>@g.MovieCount</td></tr>
+        }
+    </table>
+</div>
+
+<div class="requete">
+    <h4>7. Recherche avec filtres facultatifs</h4>
+    <form asp-action="Requetes" method="get">
+        <input type="hidden" name="genreName" value="@Model.GenreName" />
+        <input type="hidden" name="genreId" value="@Model.GenreId" />
+        <input type="text" name="keyword" value="@Model.Keyword" placeholder="mot-clé" />
+        <select name="searchGenreId">
+            <option value="">Tous les genres</option>
+            @foreach (var g in Model.Genres)
+            {
+                <option value="@g.Id" selected="@(g.Id == Model.SearchGenreId)">@g.Name</option>
+            }
+        </select>
+        <label><input type="checkbox" name="onlyAvailable" value="true" checked="@Model.OnlyAvailable" /> disponibles seulement</label>
+        <button type="submit">Rechercher</button>
+    </form>
+    <table>
+        <tr><th>Nom</th><th>Genre</th><th>Disponible</th></tr>
+        @foreach (var m in Model.SearchResults)
+        {
+            <tr><td>@m.Name</td><td>@m.GenreName</td><td>@(m.IsAvailable ? "oui" : "non")</td></tr>
+        }
+    </table>
+</div>
+
+<div class="requete">
+    <h4>8. Peut-on supprimer le genre ?</h4>
+    <table>
+        <tr><th>Genre</th><th>Suppression possible</th></tr>
+        @foreach (var g in Model.CanDeleteByGenre)
+        {
+            <tr><td>@g.GenreName</td><td>@(g.CanDelete ? "oui" : "non")</td></tr>
+        }
+    </table>
 </div>
