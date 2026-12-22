@@ -16,5 +16,9 @@ namespace MovieRental.Repositories
         void Update(T entity);
 
         void Remove(T entity);
+
+        // Requête pas encore exécutée : le service peut ajouter Where, OrderBy, Skip/Take...
+        // et tout est traduit en un seul SQL
+        IQueryable<T> Query();
     }
 }

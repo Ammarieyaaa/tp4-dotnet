@@ -51,20 +51,32 @@
     int pageSize = (int)ViewData["PageSize"]!;
     int totalPages = (int)ViewData["TotalPages"]!;
     string? currentSort = ViewData["CurrentSort"] as string;
+    Guid? genreId = ViewData["GenreId"] as Guid?;
 }
 
 <h2 class="films-titre">Liste des Films</h2>
 
 <p class="films-titre">
-    <a asp-action="Create">Ajouter un film</a>
+    <a asp-action="Create">Ajouter un film</a> |
+    <a asp-action="Requetes">Requêtes LINQ</a>
 </p>
+
+@* Requête n°4 : films disponibles d'un genre, avec tri et pagination *@
+<form class="films-titre" asp-action="Index" method="get">
+    <label>Films disponibles du genre :</label>
+    <select name="genreId" asp-items="@((SelectList)ViewData["Genres"]!)">
+        <option value="">Tous les films</option>
+    </select>
+    <input type="hidden" name="pageSize" value="@pageSize" />
+    <button type="submit">Filtrer</button>
+</form>
 
 <table class="films-table">
     <thead>
         <tr>
-            <th><a asp-action="Index" asp-route-sortOrder="@ViewData["IdSort"]" asp-route-pageSize="@pageSize">ID</a></th>
-            <th><a asp-action="Index" asp-route-sortOrder="@ViewData["NameSort"]" asp-route-pageSize="@pageSize">Nom</a></th>
-            <th><a asp-action="Index" asp-route-sortOrder="@ViewData["GenreSort"]" asp-route-pageSize="@pageSize">Genre</a></th>
+            <th><a asp-action="Index" asp-route-sortOrder="@ViewData["IdSort"]" asp-route-pageSize="@pageSize" asp-route-genreId="@genreId">ID</a></th>
+            <th><a asp-action="Index" asp-route-sortOrder="@ViewData["NameSort"]" asp-route-pageSize="@pageSize" asp-route-genreId="@genreId">Nom</a></th>
+            <th><a asp-action="Index" asp-route-sortOrder="@ViewData["GenreSort"]" asp-route-pageSize="@pageSize" asp-route-genreId="@genreId">Genre</a></th>
             <th>Disponible</th>
             <th>Image</th>
             <th>Actions</th>
@@ -94,13 +106,13 @@
 <div class="films-titre">
     @if (currentPage > 1)
     {
-        <a asp-action="Index" asp-route-sortOrder="@currentSort" asp-route-page="@(currentPage - 1)" asp-route-pageSize="@pageSize">« Précédent</a>
+        <a asp-action="Index" asp-route-sortOrder="@currentSort" asp-route-page="@(currentPage - 1)" asp-route-pageSize="@pageSize" asp-route-genreId="@genreId">« Précédent</a>
     }
 
     <span> Page @currentPage sur @totalPages </span>
 
     @if (currentPage < totalPages)
     {
-        <a asp-action="Index" asp-route-sortOrder="@currentSort" asp-route-page="@(currentPage + 1)" asp-route-pageSize="@pageSize">Suivant »</a>
+        <a asp-action="Index" asp-route-sortOrder="@currentSort" asp-route-page="@(currentPage + 1)" asp-route-pageSize="@pageSize" asp-route-genreId="@genreId">Suivant »</a>
     }
 </div>

@@ -36,5 +36,8 @@ namespace MovieRental.Repositories
 
         public void Remove(T entity)
             => _dbSet.Remove(entity);
+
+        public IQueryable<T> Query()
+            => _dbSet.AsQueryable();
     }
 }

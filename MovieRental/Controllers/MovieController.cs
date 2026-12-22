@@ -1,79 +1,74 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using MovieRental.Data;
 using MovieRental.Models;
 using MovieRental.Services;
 using MovieRental.ViewModels;
 
 namespace MovieRental.Controllers
 {
+    // Le contrôleur ne référence plus aucun DbContext : il passe par les services (I.4)
     public class MovieController : Controller
     {
-        private readonly CatalogDbContext _db;
-        private readonly RentalDbContext _rentalDb;
+        private readonly IMovieService _movies;
+        private readonly ICustomerService _customers;
         private readonly RentalService _rentalService;
         private readonly ReviewService _reviews;
 
-        public MovieController(CatalogDbContext db, RentalDbContext rentalDb,
+        public MovieController(IMovieService movies, ICustomerService customers,
                                RentalService rentalService, ReviewService reviews)
         {
-            _db = db;
-            _rentalDb = rentalDb;
+            _movies = movies;
+            _customers = customers;
             _rentalService = rentalService;
             _reviews = reviews;
         }
 
+        // genreId choisi : requête n°4 (films disponibles du genre, triés et paginés)
         [Route("Movie")]
         [Route("Movie/Index")]
-        public async Task<IActionResult> Index(string? sortOrder, int page = 1, int pageSize = 5)
+        public async Task<IActionResult> Index(string? sortOrder, Guid? genreId, int page = 1, int pageSize = 5)
         {
-            if (pageSize < 1 || pageSize > 50)
-            {
-                pageSize = 5;
-            }
-
-            IQueryable<Movie> query = _db.Movies
-                .Include(m => m.Genre)
-                .AsNoTracking();
-
-            query = sortOrder switch
-            {
-                "id_desc" => query.OrderByDescending(m => m.Id),
-                "name" => query.OrderBy(m => m.Name),
-                "name_desc" => query.OrderByDescending(m => m.Name),
-                "genre" => query.OrderBy(m => m.Genre!.Name).ThenBy(m => m.Name),
-                "genre_desc" => query.OrderByDescending(m => m.Genre!.Name).ThenBy(m => m.Name),
-                _ => query.OrderBy(m => m.Id)
-            };
-
-            int totalMovies = await query.CountAsync();
-            int totalPages = Math.Max(1, (int)Math.Ceiling(totalMovies / (double)pageSize));
-            page = Math.Clamp(page, 1, totalPages);
-
-            var movies = await query
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync();
+            PagedResult<Movie> result = genreId.HasValue
+                ? await _movies.GetAvailableByGenreAsync(genreId.Value, sortOrder, page, pageSize)
+                : await _movies.GetPageAsync(sortOrder, page, pageSize);
 
             ViewData["CurrentSort"] = sortOrder;
             ViewData["IdSort"] = string.IsNullOrEmpty(sortOrder) ? "id_desc" : "";
             ViewData["NameSort"] = sortOrder == "name" ? "name_desc" : "name";
             ViewData["GenreSort"] = sortOrder == "genre" ? "genre_desc" : "genre";
-            ViewData["Page"] = page;
-            ViewData["PageSize"] = pageSize;
-            ViewData["TotalPages"] = totalPages;
+            ViewData["Page"] = result.Page;
+            ViewData["PageSize"] = result.PageSize;
+            ViewData["TotalPages"] = result.TotalPages;
+            ViewData["GenreId"] = genreId;
+            ViewData["Genres"] = new SelectList(await _movies.GetGenresAsync(), "Id", "Name", genreId);
 
-            return View(movies);
+            return View(result.Items);
+        }
+
+        // Page de démonstration des requêtes 1 à 3 de I.4
+        public async Task<IActionResult> Requetes(string? genreName, Guid? genreId)
+        {
+            List<Genre> genres = await _movies.GetGenresAsync();
+            genreName ??= genres.FirstOrDefault()?.Name;
+            genreId ??= genres.FirstOrDefault()?.Id;
+
+            var model = new MovieQueriesViewModel
+            {
+                GenreName = genreName,
+                GenreId = genreId,
+                Genres = genres,
+                ByGenreName = genreName == null ? new List<Movie>() : await _movies.GetByGenreNameAsync(genreName),
+                AllSorted = await _movies.GetAllSortedAsync(),
+                ByGenreId = genreId == null ? new List<Movie>() : await _movies.GetByGenreIdAsync(genreId.Value)
+            };
+
+            return View(model);
         }
 
         [Route("Movie/Details/{id:int}")]
         public async Task<IActionResult> Details(int id)
         {
-            Movie? movie = await _db.Movies
-                .Include(m => m.Genre)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(m => m.Id == id);
+            Movie? movie = await _movies.GetDetailsAsync(id);
 
             if (movie == null)
             {
@@ -86,11 +81,9 @@ namespace MovieRental.Controllers
                 Movie = movie,
                 Reviews = await _reviews.GetByMovieAsync(id),
                 AverageRating = await _reviews.GetAverageRatingAsync(id),
-                Customers = await _rentalDb.Customers
-                    .AsNoTracking()
-                    .OrderBy(c => c.Name)
+                Customers = (await _customers.GetAllAsync())
                     .Select(c => new SelectListItem { Text = c.Name, Value = c.Id.ToString() })
-                    .ToListAsync()
+                    .ToList()
             };
 
             return View(model);
@@ -146,9 +139,9 @@ namespace MovieRental.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            ViewData["GenreId"] = new SelectList(_db.Genres, "Id", "Name");
+            ViewData["GenreId"] = new SelectList(await _movies.GetGenresAsync(), "Id", "Name");
             return View();
         }
 
@@ -158,28 +151,24 @@ namespace MovieRental.Controllers
         {
             if (!ModelState.IsValid)
             {
-                ViewData["GenreId"] = new SelectList(_db.Genres, "Id", "Name", movie.GenreId);
+                ViewData["GenreId"] = new SelectList(await _movies.GetGenresAsync(), "Id", "Name", movie.GenreId);
                 return View(movie);
             }
 
-            // Pas saisi par l'utilisateur : un nouveau film est toujours disponible
-            movie.IsAvailable = true;
-
-            _db.Movies.Add(movie);
-            await _db.SaveChangesAsync();
+            await _movies.CreateAsync(movie);
             return RedirectToAction(nameof(Index));
         }
 
         public async Task<IActionResult> Edit(int id)
         {
-            Movie? movie = await _db.Movies.FindAsync(id);
+            Movie? movie = await _movies.GetDetailsAsync(id);
 
             if (movie == null)
             {
                 return NotFound();
             }
 
-            ViewData["GenreId"] = new SelectList(_db.Genres, "Id", "Name", movie.GenreId);
+            ViewData["GenreId"] = new SelectList(await _movies.GetGenresAsync(), "Id", "Name", movie.GenreId);
             return View(movie);
         }
 
@@ -194,31 +183,21 @@ namespace MovieRental.Controllers
 
             if (!ModelState.IsValid)
             {
-                ViewData["GenreId"] = new SelectList(_db.Genres, "Id", "Name", movie.GenreId);
+                ViewData["GenreId"] = new SelectList(await _movies.GetGenresAsync(), "Id", "Name", movie.GenreId);
                 return View(movie);
             }
 
-            // On recharge le film et on ne change que les champs du formulaire.
-            // Avec Update(movie), IsAvailable reprendrait sa valeur par défaut (true)
-            // et un film loué redeviendrait disponible.
-            Movie? existing = await _db.Movies.FindAsync(id);
-            if (existing == null)
+            if (!await _movies.UpdateAsync(id, movie.Name, movie.GenreId))
             {
                 return NotFound();
             }
 
-            existing.Name = movie.Name;
-            existing.GenreId = movie.GenreId;
-            await _db.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
         public async Task<IActionResult> Delete(int id)
         {
-            Movie? movie = await _db.Movies
-                .Include(m => m.Genre)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(m => m.Id == id);
+            Movie? movie = await _movies.GetDetailsAsync(id);
 
             if (movie == null)
             {
@@ -232,14 +211,7 @@ namespace MovieRental.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            Movie? movie = await _db.Movies.FindAsync(id);
-
-            if (movie != null)
-            {
-                _db.Movies.Remove(movie);
-                await _db.SaveChangesAsync();
-            }
-
+            await _movies.DeleteAsync(id);
             return RedirectToAction(nameof(Index));
         }
 

@@ -38,6 +38,10 @@ builder.Services.AddScoped<IGenericRepository<Rental>, GenericRepository<RentalD
 // Q2 : le Unit of Work enregistre les changements (SaveChangesAsync)
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
+// I.4 : services (Controller -> Service -> Repository)
+builder.Services.AddScoped<IMovieService, MovieService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

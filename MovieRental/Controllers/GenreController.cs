@@ -1,23 +1,21 @@
 namespace MovieRental.Controllers;
 using Microsoft.AspNetCore.Mvc;
 using MovieRental.Models;
-using MovieRental.Repositories;
+using MovieRental.Services;
 
 public class GenreController : Controller
 {
-    private readonly IGenericRepository<Genre> _genres;
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IMovieService _movies;
 
-    public GenreController(IGenericRepository<Genre> genres, IUnitOfWork unitOfWork)
+    public GenreController(IMovieService movies)
     {
-        _genres = genres;
-        _unitOfWork = unitOfWork;
+        _movies = movies;
     }
 
-    // I.2 : la liste des genres passe par le repository générique
+    // I.4 : Controller -> Service -> Repository (plus de repository dans le contrôleur)
     public async Task<IActionResult> Index()
     {
-        return View(await _genres.GetAllAsync());
+        return View(await _movies.GetGenresAsync());
     }
 
     public IActionResult Create()
@@ -34,8 +32,8 @@ public class GenreController : Controller
             return View(genre);
         }
 
-        await _genres.AddAsync(genre);          // préparer l'ajout
-        await _unitOfWork.SaveCatalogAsync();   // enregistrer (Q2)
+        // Le service ajoute le genre et appelle le Unit of Work (Q2)
+        await _movies.AddGenreAsync(genre);
 
         return RedirectToAction(nameof(Index));
     }
