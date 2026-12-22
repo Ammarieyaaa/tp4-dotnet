@@ -39,6 +39,10 @@ builder.Services.AddScoped<IGenericRepository<Rental>, GenericRepository<RentalD
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // I.4 : services (Controller -> Service -> Repository)
+// Q5 : Scoped, comme les repositories et le DbContext dont il dépend.
+// En Singleton, le service garderait pour toujours le DbContext de la première requête
+// (captive dependency) : refusé au démarrage en Development, erreurs en parallèle sinon.
+// builder.Services.AddSingleton<IMovieService, MovieService>();
 builder.Services.AddScoped<IMovieService, MovieService>();
 builder.Services.AddScoped<ICustomerService, CustomerService>();
 
