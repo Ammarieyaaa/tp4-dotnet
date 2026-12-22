@@ -16,5 +16,12 @@ namespace MovieRental.Models
         public Genre? Genre { get; set; }
 
         public bool IsAvailable { get; set; } = true;
+
+        // Q10 : jeton de concurrence. SQL Server change sa valeur à chaque modification de la ligne.
+        // EF Core ajoute « WHERE RowVersion = <valeur lue> » à chaque UPDATE du film :
+        // si quelqu'un a modifié le film entre-temps, aucune ligne n'est touchée
+        // et EF Core lève DbUpdateConcurrencyException.
+        [Timestamp]
+        public byte[] RowVersion { get; set; } = Array.Empty<byte>();
     }
 }

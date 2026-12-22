@@ -7,6 +7,9 @@ namespace MovieRental.Services
         // Renvoie null si la location a réussi, sinon le message d'erreur
         Task<string?> RentAsync(int movieId, int customerId);
 
+        // Q11 : détails d'une location, seulement si elle appartient au client (contrôle de propriété)
+        Task<RentalDetailsVm?> GetRentalDetailsAsync(int rentalId, int customerId);
+
         // I.5 : requêtes LINQ avancées (location)
         Task<List<RentalItemVm>> GetLastRentalsAsync(int customerId, int n);        // 9
         Task<List<MovieRentalCountVm>> GetMostRentedMoviesAsync(int top);           // 10

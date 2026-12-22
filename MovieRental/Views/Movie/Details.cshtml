@@ -80,11 +80,10 @@
             @(Model.AverageRating.HasValue ? Model.AverageRating.Value.ToString("0.0") + " / 5" : "aucun avis")
         </p>
 
-        @* Le bouton Louer n'apparaît que si le film est disponible et l'utilisateur connecté *@
-        @if (movie.IsAvailable && User.Identity?.IsAuthenticated == true)
+        @* II.5 : on loue pour l'utilisateur connecté ; c'est le service qui vérifie la disponibilité *@
+        @if (User.Identity?.IsAuthenticated == true)
         {
-            <form asp-action="Rent" asp-route-id="@movie.Id" method="post" class="mt-3">
-                <select name="customerId" class="form-control mb-2" asp-items="Model.Customers"></select>
+            <form asp-controller="Rental" asp-action="Louer" asp-route-movieId="@movie.Id" method="post" class="mt-3">
                 <button type="submit" class="btn btn-primary">Louer</button>
             </form>
         }

@@ -22,6 +22,51 @@ namespace MovieRental.Controllers
             _userManager = userManager;
         }
 
+        // II.5 : POST /Rental/Louer/3 : l'utilisateur connecté loue le film 3.
+        // [ValidateAntiForgeryToken] : le formulaire doit venir de notre site (jeton caché),
+        // sinon un autre site pourrait faire louer un film à un utilisateur connecté (CSRF).
+        [Authorize]
+        [HttpPost("Rental/Louer/{movieId:int}")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Louer(int movieId)
+        {
+            // 1. L'utilisateur courant : son Id vient du cookie, jamais du formulaire
+            string userId = _userManager.GetUserId(User)!;
+            ApplicationUser user = (await _userManager.FindByIdAsync(userId))!;
+
+            // Création paresseuse (Q8) : si le Customer n'a pas été créé à l'inscription, il l'est ici
+            int customerId = await _customers.GetOrCreateCustomerIdAsync(user);
+
+            // 2 et 3. Le service vérifie le film et sa disponibilité, crée le Rental et passe IsAvailable à false
+            string? error = await _rentals.RentAsync(movieId, customerId);
+            if (error != null)
+            {
+                TempData["Error"] = error;
+                return RedirectToAction("Details", "Movie", new { id = movieId });
+            }
+
+            // 4. Redirection vers Mes locations
+            TempData["Success"] = "Film loué.";
+            return RedirectToAction(nameof(MesLocations));
+        }
+
+        // Q11 : détails d'une location.
+        // Le client vient du compte connecté ; le service vérifie que la location est à lui.
+        // Location d'un autre client ou inexistante : même réponse, 404 (on ne révèle pas qu'elle existe).
+        [Authorize]
+        public async Task<IActionResult> Details(int id)
+        {
+            ApplicationUser? user = await _userManager.GetUserAsync(User);
+            RentalDetailsVm? rental = user?.CustomerId == null
+                ? null
+                : await _rentals.GetRentalDetailsAsync(id, user.CustomerId.Value);
+            if (rental == null)
+            {
+                return NotFound();
+            }
+            return View(rental);
+        }
+
         // II.4 : Mes locations, pour tout utilisateur connecté.
         // On ne lit jamais un customerId dans l'URL : il vient de l'utilisateur connecté.
         [Authorize]

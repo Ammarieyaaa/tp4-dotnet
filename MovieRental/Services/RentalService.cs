@@ -34,7 +34,12 @@ namespace MovieRental.Services
             }
             if (!movie.IsAvailable)
             {
-                return "Ce film est déjà loué.";
+                // Message métier : on dit au client si c'est lui qui a déjà ce film
+                bool alreadyMine = await _rentals.Query()
+                    .AnyAsync(r => r.MovieId == movieId && r.CustomerId == customerId);
+                return alreadyMine
+                    ? "Vous avez déjà loué ce film."
+                    : "Ce film est déjà loué par un autre client.";
             }
 
             bool customerExists = await _customers.Query().AnyAsync(c => c.Id == customerId);
@@ -43,9 +48,19 @@ namespace MovieRental.Services
                 return "Client introuvable.";
             }
 
-            // Étape 1 (catalogue) : marquer le film comme loué
+            // Étape 1 (catalogue) : marquer le film comme loué.
+            // Q10 : l'UPDATE vérifie le RowVersion lu plus haut. Si un autre client a loué le film
+            // entre notre lecture et cette écriture, le RowVersion a changé : DbUpdateConcurrencyException.
+            // On fait cette étape EN PREMIER : le perdant s'arrête avant d'avoir créé un Rental.
             movie.IsAvailable = false;
-            await _unitOfWork.SaveCatalogAsync();
+            try
+            {
+                await _unitOfWork.SaveCatalogAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return "Ce film vient d'être loué par un autre client.";
+            }
 
             // Étape 2 (location) : enregistrer la location
             try
@@ -67,6 +82,31 @@ namespace MovieRental.Services
             }
 
             return null;
+        }
+
+        // Q11 : détails d'une location (titre du film, date, client).
+        // Contrôle de propriété : la location n'est renvoyée que si elle appartient au client courant.
+        // Le filtre est dans la requête (WHERE Id = @id AND CustomerId = @customerId) :
+        // une location d'un autre client est traitée comme une location qui n'existe pas.
+        public async Task<RentalDetailsVm?> GetRentalDetailsAsync(int rentalId, int customerId)
+        {
+            Rental? rental = await _rentals.Query()
+                .Include(r => r.Customer)
+                .FirstOrDefaultAsync(r => r.Id == rentalId && r.CustomerId == customerId);
+            if (rental == null)
+            {
+                return null;
+            }
+
+            Movie? movie = await _movies.GetByIdAsync(rental.MovieId);
+            return new RentalDetailsVm
+            {
+                RentalId = rental.Id,
+                MovieTitle = movie?.Name ?? "(film supprimé)",
+                RentedAt = rental.RentedAt,
+                CustomerName = rental.Customer?.Name ?? "",
+                CustomerEmail = rental.Customer?.Email ?? ""
+            };
         }
 
         // 9. Les n dernières locations d'un client

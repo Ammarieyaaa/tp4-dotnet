@@ -9,21 +9,16 @@ using MovieRental.ViewModels;
 namespace MovieRental.Controllers
 {
     // Le contrôleur ne référence plus aucun DbContext : il passe par les services (I.4)
-    // II.4 : catalogue public ; louer et donner un avis demandent d'être connecté ;
+    // II.4 : catalogue public ; donner un avis demande d'être connecté (louer : RentalController) ;
     // créer, modifier, supprimer un film et les pages de requêtes sont réservés à l'administrateur.
     public class MovieController : Controller
     {
         private readonly IMovieService _movies;
-        private readonly ICustomerService _customers;
-        private readonly IRentalService _rentalService;
         private readonly ReviewService _reviews;
 
-        public MovieController(IMovieService movies, ICustomerService customers,
-                               IRentalService rentalService, ReviewService reviews)
+        public MovieController(IMovieService movies, ReviewService reviews)
         {
             _movies = movies;
-            _customers = customers;
-            _rentalService = rentalService;
             _reviews = reviews;
         }
 
@@ -119,34 +114,10 @@ namespace MovieRental.Controllers
             {
                 Movie = movie,
                 Reviews = await _reviews.GetByMovieAsync(id),
-                AverageRating = await _reviews.GetAverageRatingAsync(id),
-                Customers = (await _customers.GetAllAsync())
-                    .Select(c => new SelectListItem { Text = c.Name, Value = c.Id.ToString() })
-                    .ToList()
+                AverageRating = await _reviews.GetAverageRatingAsync(id)
             };
 
             return View(model);
-        }
-
-        // POST /Movie/Rent/3 : louer le film pour le client choisi
-        [Authorize]
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Rent(int id, int customerId)
-        {
-            string? error = await _rentalService.RentAsync(id, customerId);
-
-            // TempData garde le message jusqu'à la requête suivante (après la redirection)
-            if (error != null)
-            {
-                TempData["Error"] = error;
-            }
-            else
-            {
-                TempData["Success"] = "Film loué.";
-            }
-
-            return RedirectToAction(nameof(Details), new { id });
         }
 
         // POST /Movie/AddReview/3 : enregistrer un avis dans MongoDB

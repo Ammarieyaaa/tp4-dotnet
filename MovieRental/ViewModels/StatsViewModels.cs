@@ -16,6 +16,16 @@ namespace MovieRental.ViewModels
         public DateTime RentedAt { get; set; }
     }
 
+    // Q11 : détails d'une location
+    public class RentalDetailsVm
+    {
+        public int RentalId { get; set; }
+        public string MovieTitle { get; set; } = "";
+        public DateTime RentedAt { get; set; }
+        public string CustomerName { get; set; } = "";
+        public string CustomerEmail { get; set; } = "";
+    }
+
     // Requête 10 : un film et son nombre de locations
     public class MovieRentalCountVm
     {
