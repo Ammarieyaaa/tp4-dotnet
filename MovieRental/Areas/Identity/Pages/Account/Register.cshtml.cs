@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
+using MovieRental.Data;
 using MovieRental.Models;
 using MovieRental.Services;
 
@@ -133,6 +134,9 @@ namespace MovieRental.Areas.Identity.Pages.Account
                 if (result.Succeeded)
                 {
                     _logger.LogInformation("User created a new account with password.");
+
+                    // II.3 : tout nouvel inscrit reçoit le rôle Customer
+                    await _userManager.AddToRoleAsync(user, IdentitySeeder.CustomerRole);
 
                     // II.2 : créer le Customer lié à cet utilisateur (base RentalDb_TP4).
                     // Q8 : si cette seconde écriture échoue, le compte reste valide avec CustomerId = null ;

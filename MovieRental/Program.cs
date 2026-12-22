@@ -69,6 +69,13 @@ builder.Services.AddScoped<ICustomerService, CustomerService>();
 
 var app = builder.Build();
 
+// II.3 : rôles Admin et Customer + compte administrateur, créés s'ils sont absents.
+// Les services d'Identity sont Scoped : on crée un scope pour les obtenir au démarrage.
+using (var scope = app.Services.CreateScope())
+{
+    await IdentitySeeder.SeedAsync(scope.ServiceProvider, app.Configuration);
+}
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
