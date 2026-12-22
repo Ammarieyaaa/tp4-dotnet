@@ -17,6 +17,8 @@ builder.Services.AddDbContext<CatalogDbContext>(options =>
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection2")));
 
+// MongoDB : un seul MongoClient pour toute l'application (conseillé par le driver)
+builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
 builder.Services.AddSingleton<ReviewService>();
 
 // Scoped comme les deux DbContext qu'il utilise : un par requête
@@ -28,6 +30,7 @@ builder.Services.AddScoped<RentalService>();
 // On indique donc pour chaque entité le contexte (la base) où se trouve sa table.
 builder.Services.AddScoped<IGenericRepository<Genre>, GenericRepository<CatalogDbContext, Genre>>();
 builder.Services.AddScoped<IGenericRepository<Movie>, GenericRepository<CatalogDbContext, Movie>>();
+builder.Services.AddScoped<IMovieRepository, MovieRepository>();
 builder.Services.AddScoped<IGenericRepository<MembershipType>, GenericRepository<RentalDbContext, MembershipType>>();
 builder.Services.AddScoped<IGenericRepository<Customer>, GenericRepository<RentalDbContext, Customer>>();
 builder.Services.AddScoped<IGenericRepository<Rental>, GenericRepository<RentalDbContext, Rental>>();
