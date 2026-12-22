@@ -12,5 +12,11 @@ namespace MovieRental.Services
         Task<List<MovieRentalCountVm>> GetMostRentedMoviesAsync(int top);           // 10
         Task<List<MovieListItemVm>> GetNeverRentedMoviesAsync();                    // 11
         Task<double> GetAverageRentalsPerCustomerAsync();                           // 12
+
+        // I.6 : historique d'un client (titre du film + date), à travers les deux contextes
+        Task<List<RentalItemVm>> GetRentalHistoryAsync(int customerId);
+        // Q4 : versions de comparaison (à ne pas utiliser)
+        Task<List<RentalItemVm>> GetRentalHistoryWithJoinAsync(int customerId);   // join entre deux contextes
+        Task<List<RentalItemVm>> GetRentalHistoryNPlusOneAsync(int customerId);   // N+1 requêtes
     }
 }

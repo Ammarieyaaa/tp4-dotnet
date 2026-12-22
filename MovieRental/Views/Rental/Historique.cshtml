@@ -1,0 +1,44 @@
+@model List<MovieRental.ViewModels.RentalItemVm>
+@using MovieRental.Models
+
+@{
+    ViewData["Title"] = "Historique des locations";
+    var customers = (List<Customer>)ViewData["Customers"]!;
+    int? customerId = ViewData["CustomerId"] as int?;
+    string? mode = ViewData["Mode"] as string;
+}
+
+<style>
+    .requete { width: 70%; margin: 20px auto; }
+    .requete table { width: 100%; border-collapse: collapse; }
+    .requete th, .requete td { padding: 6px 10px; border-bottom: 1px solid #ddd; text-align: left; }
+</style>
+
+<div class="requete">
+    <h2>Historique des locations</h2>
+    <p>
+        Version :
+        <a asp-action="Historique" asp-route-customerId="@customerId">deux requêtes</a> |
+        <a asp-action="Historique" asp-route-customerId="@customerId" asp-route-mode="join">join entre deux contextes</a> |
+        <a asp-action="Historique" asp-route-customerId="@customerId" asp-route-mode="n1">N+1</a>
+    </p>
+
+    <form asp-action="Historique" method="get">
+        <select name="customerId">
+            @foreach (var c in customers)
+            {
+                <option value="@c.Id" selected="@(c.Id == customerId)">@c.Name</option>
+            }
+        </select>
+        <input type="hidden" name="mode" value="@mode" />
+        <button type="submit">Afficher</button>
+    </form>
+
+    <table>
+        <tr><th>Film</th><th>Date de location</th></tr>
+        @foreach (var r in Model)
+        {
+            <tr><td>@r.MovieTitle</td><td>@r.RentedAt.ToString("dd/MM/yyyy HH:mm")</td></tr>
+        }
+    </table>
+</div>

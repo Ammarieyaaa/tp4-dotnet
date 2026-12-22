@@ -149,6 +149,79 @@ namespace MovieRental.Services
                 .AverageAsync();
         }
 
+        // ---------- I.6 / Q4 : un service qui traverse deux contextes ----------
+
+        // Bonne version : exactement deux requêtes, quel que soit le nombre de locations.
+        public async Task<List<RentalItemVm>> GetRentalHistoryAsync(int customerId)
+        {
+            // Requête 1 (RentalDbContext) : les locations du client
+            List<Rental> rentals = await _rentals.Query()
+                .Where(r => r.CustomerId == customerId)
+                .OrderByDescending(r => r.RentedAt)
+                .ToListAsync();
+
+            // Requête 2 (CatalogDbContext) : les titres de TOUS ces films d'un coup (WHERE Id IN (...))
+            Dictionary<int, string> titles = await GetTitlesAsync(rentals.Select(r => r.MovieId));
+
+            // Jointure en mémoire, avec le dictionnaire
+            return rentals
+                .Select(r => new RentalItemVm
+                {
+                    RentalId = r.Id,
+                    MovieId = r.MovieId,
+                    MovieTitle = titles.GetValueOrDefault(r.MovieId, "(film supprimé)"),
+                    RentedAt = r.RentedAt
+                })
+                .ToList();
+        }
+
+        // Ce qui ne marche pas : un join LINQ entre deux contextes.
+        // EF Core ne peut pas traduire une requête qui mélange deux DbContext en un seul SQL :
+        // il lève une InvalidOperationException à l'exécution.
+        public async Task<List<RentalItemVm>> GetRentalHistoryWithJoinAsync(int customerId)
+        {
+            return await _rentals.Query()
+                .Where(r => r.CustomerId == customerId)
+                .Join(_movies.Query(),
+                      r => r.MovieId,
+                      m => m.Id,
+                      (r, m) => new RentalItemVm
+                      {
+                          RentalId = r.Id,
+                          MovieId = r.MovieId,
+                          MovieTitle = m.Name,
+                          RentedAt = r.RentedAt
+                      })
+                .ToListAsync();
+        }
+
+        // Ce qu'il faut éviter : le N+1. Une requête pour les locations,
+        // puis UNE requête par location pour chercher le titre (N locations = N requêtes en plus).
+        public async Task<List<RentalItemVm>> GetRentalHistoryNPlusOneAsync(int customerId)
+        {
+            List<Rental> rentals = await _rentals.Query()
+                .Where(r => r.CustomerId == customerId)
+                .OrderByDescending(r => r.RentedAt)
+                .ToListAsync();
+
+            var result = new List<RentalItemVm>();
+            foreach (Rental r in rentals)
+            {
+                Movie? movie = await _movies.Query()
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(m => m.Id == r.MovieId);   // une requête à chaque tour
+
+                result.Add(new RentalItemVm
+                {
+                    RentalId = r.Id,
+                    MovieId = r.MovieId,
+                    MovieTitle = movie?.Name ?? "(film supprimé)",
+                    RentedAt = r.RentedAt
+                });
+            }
+            return result;
+        }
+
         // Titres des films à partir de leurs Id : une seule requête (WHERE Id IN (...)), pas une par film
         private async Task<Dictionary<int, string>> GetTitlesAsync(IEnumerable<int> movieIds)
         {

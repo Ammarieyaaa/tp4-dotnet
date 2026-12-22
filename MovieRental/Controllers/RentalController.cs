@@ -35,5 +35,30 @@ namespace MovieRental.Controllers
 
             return View(model);
         }
+
+        // I.6 : historique des locations d'un client (titre du film + date).
+        // mode = "join" ou "n1" : versions de comparaison pour la Q4.
+        public async Task<IActionResult> Historique(int? customerId, string? mode)
+        {
+            List<Customer> customers = await _customers.GetAllAsync();
+            customerId ??= customers.FirstOrDefault()?.Id;
+
+            ViewData["Customers"] = customers;
+            ViewData["CustomerId"] = customerId;
+            ViewData["Mode"] = mode;
+
+            // mode = "join" lève une InvalidOperationException (Q4) : on la laisse remonter,
+            // la page d'erreur de développement l'affiche avec sa pile d'appels
+            List<RentalItemVm> history = customerId == null
+                ? new List<RentalItemVm>()
+                : mode switch
+                {
+                    "join" => await _rentals.GetRentalHistoryWithJoinAsync(customerId.Value),
+                    "n1" => await _rentals.GetRentalHistoryNPlusOneAsync(customerId.Value),
+                    _ => await _rentals.GetRentalHistoryAsync(customerId.Value)
+                };
+
+            return View(history);
+        }
     }
 }
